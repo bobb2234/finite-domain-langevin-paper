@@ -1,0 +1,40 @@
+# =====================================================================================
+# Phase 7 — sampling and metrics pipeline validation.
+#
+# NOT a scientific experiment. One integration run on the already-trained Phase 6
+# diagnostic checkpoint, with a deliberately small particle count, plus the analytic
+# sampler validation. No sweep of L, epsilon, seeds, radius, steps or particles; no
+# comparison with the paper's reported rates.
+#
+# Provenance of every value: docs/SAMPLING_SPEC.md (sampling) and docs/METRIC_SPEC.md
+# (metrics). Tagged as in configs/base.yaml: [A] paper, [C] assumption.
+# =====================================================================================
+include: base.yaml
+
+phase7:
+  extent: 6.0                     # [A] Table 1 best fixed-kappa row; same run as Phase 6
+  seed: 42                        # [A] first primary seed (Table A1)
+  device: cpu                      # [C] paper reports "CPU, PyTorch 2.x"
+  n_particles: 64                 # [C] deliberately small pipeline test, NOT the paper's scale
+  source_experiment: phase6_diagnostic
+  # null -> discover the unique run of that experiment; recorded in the run metadata.
+  source_run: null
+  source_checkpoint: checkpoint_final.pt
+  expect_parameter_check: true    # record (never enforce) the 818 comparison from Phase 6
+
+sampling:
+  epsilon: 0.005                  # [A] Table 0 primary step size; NOT tuned here
+  epsilon_convention: half        # [C] x += (eps/2) s + sqrt(eps) z  (A-16, SAMPLING_SPEC 3)
+  init: data                      # [C] chains start from the data distribution (A-17)
+  anneal: true                    # [C] chains carried across levels, coarse -> fine (A-17)
+  clamp_to_grid: false            # [C] no projection; non-zero escape in Table 1 rules it out
+
+metrics:
+  hit_radius: 0.30                # [C] unchanged since A-14; no sweep, no tuning in Phase 7
+  hit:
+    norm: l2                      # [C] paper does not state a norm for a hit
+    inclusive: true               # [C] exactly on the radius counts as a hit
+  escape:
+    norm: linf                    # [C] default; both norms are reported anyway
+    absolute_threshold: 2.0       # [A] "Esc (|h|>2)"
+    relative_fraction: 0.5        # [A] "Esc (>L/2)"

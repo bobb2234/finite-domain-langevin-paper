@@ -1,0 +1,76 @@
+# =====================================================================================
+# Phase 10 — boundary-proximity mechanism experiment (see docs/PHASE10_PROTOCOL.md).
+#
+# Only the position of the 3x3 mode lattice relative to a FIXED domain varies. Model,
+# basis, training, sampler, metrics, kappa, sigma, weights, number of modes and seeds are
+# inherited unchanged from the frozen Phase 8 protocol.
+#
+# Nothing here was chosen after seeing a Phase 10 result.
+# =====================================================================================
+include: base.yaml
+
+project:
+  seed: 42
+  device: cpu
+
+phase10:
+  results_dir: results/phase10
+  runs_dir: results/phase10/runs
+  training_dir: results/phase10/training
+  tables_dir: results/phase10/tables
+  plots_dir: results/phase10/plots
+
+  # --- fixed protocol (identical to Phase 8) ----------------------------------------
+  n_particles: 1000            # [C] A-15
+  dtype: float32
+  sigma: 0.15                  # [A]/[C] same Gaussian width for every condition
+  weights: null                # uniform, 9 components
+  kappa: 0.1                   # [A] fixed-kappa condition
+  epsilon: 0.005               # [A]
+  sigma_level_for_score: 0.15  # [A] Figure 3 map scale; nearest ladder level is used
+
+  # --- lattice geometry --------------------------------------------------------------
+  # distance d from the outermost mode centre to the nearest domain boundary, in units of
+  # sigma. The same six values are used by both families.
+  d_over_sigma: [0.0, 0.5, 1.0, 2.0, 3.0, 4.0]
+
+  # Family T (primary): L = 6 fixed, spacing = 2.0 fixed, lattice translated.
+  #   axis positions = [-1-d, 1-d, 3-d]; the nearest boundary is x (or y) = +3.
+  #   Translation is the only way to vary d at fixed spacing and fixed L; at L = 4 with
+  #   nine modes at spacing 2 the lattice already spans the domain, so d = 0 is forced.
+  translate:
+    extent: 6.0
+    spacing: 2.0
+    seeds: [42, 43, 44, 45, 46, 47, 48, 49, 50, 51]   # 10 seeds (Phase 8 primary policy)
+
+  # Family S (secondary, the brief's L = 4 Control A/B anchor): L = 4 fixed, lattice
+  # centred, spacing s = 2 - d (so the outer modes are d inside the boundary). Here d and
+  # spacing co-vary by construction; this family tests whether the L = 4 failure
+  # disappears once the modes are interior, but it cannot separate the two factors.
+  scaled:
+    extent: 4.0
+    seeds: [42, 43, 44, 45, 46]                        # 5 seeds (Phase 8 secondary policy)
+
+  # --- metrics (frozen, unchanged) ----------------------------------------------------
+  metrics:
+    hit_radius: 0.30           # [C] A-14; never tuned
+    hit_norm: l2
+    hit_inclusive: true
+    escape_thresholds: [2.0, 3.0]
+    relative_fraction: 0.5
+    radius_sensitivity: [0.10, 0.15, 0.20, 0.25, 0.30, 0.35]
+
+  # --- boundary-local score diagnostic ------------------------------------------------
+  probe:
+    # Offsets along the +x normal from the nearest-to-boundary corner mode, in units of
+    # sigma. "d/2" and "d" are resolved per condition; points outside the closed domain are
+    # skipped and recorded as skipped.
+    offsets_sigma: [-1.0, -0.5, 0.0, 0.5, 1.0]
+    include_fraction_of_d: [0.5, 1.0]
+    reference_sigma: 0.15
+
+  # --- analysis ----------------------------------------------------------------------
+  analysis:
+    trend_alpha: 0.05
+    trend_method: spearman_on_condition_means
+    regression: ols_on_seed_level_observations

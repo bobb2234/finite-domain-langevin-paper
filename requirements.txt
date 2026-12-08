@@ -1,0 +1,17 @@
+# Core scientific stack for the independent reimplementation.
+# Verified against the audit in docs/ENVIRONMENT.md on 2026-12-01.
+#
+# NOTE ON PyTorch: the machine currently has the CPU-only wheel (2.15.0+cpu).
+# For CUDA, install from the matching index instead of this file's torch line:
+#     pip install --index-url https://download.pytorch.org/whl/cu129 torch
+# (driver 576.88 / CUDA 12.9 runtime on the GTX 1650). Everything below runs on
+# CPU as well; the code selects the device at runtime.
+
+torch>=2.2
+numpy>=2.0
+scipy>=1.11
+PyYAML>=6.0
+matplotlib>=3.8
+pandas>=2.0
+pytest>=8.0
+tqdm>=4.66

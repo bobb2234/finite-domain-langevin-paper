@@ -1,0 +1,44 @@
+# =====================================================================================
+# Phase 6 — DSM training protocol.
+#
+# Two runs only:
+#   * smoke      -- tiny pipeline check (forward, backward, update, checkpoint, resume,
+#                   logging, reproducibility). NOT scientific evidence.
+#   * diagnostic -- exactly one single-seed training run at the paper's best L, with a
+#                   fixed deterministic score-field diagnostic against the exact oracle.
+#
+# No L sweep, no seed sweep, no epsilon sweep, no hyperparameter tuning is configured here.
+# =====================================================================================
+include: base.yaml
+
+phase6:
+  extent: 6.0               # [A] Table 1: L = 6 is the paper's best fixed-kappa row
+  seed: 42                  # [A] first seed of the primary block (Table A1)
+  device: cpu               # [C] smoke and diagnostic run on CPU (paper: "CPU, PyTorch 2.x")
+  kappa_mode: fixed         # [A] kappa = 0.1 for all L; the diagnostic run uses fixed kappa
+  # [A] Table 0, carried for side-by-side display ONLY. The count is not derivable from any
+  # stated architecture (PAPER_AUDIT sections 2/16, A-01); it is never an input to a metric
+  # and no architecture was altered to reach it.
+  paper_param_count: 818
+  # The score-field diagnostic is evaluated at three levels: the coarsest, the level whose
+  # sigma is closest to the paper's score-error sigma (metrics.score_error.sigma = 0.15), and
+  # the finest. Region-wise statistics are reported for the middle level only.
+  # Level selectors, resolved in code: coarsest = index 0, finest = last index.
+  diagnostic_levels: [coarsest, nearest_score_error_sigma, finest]
+  map_extent_factor: 2.0    # [C] map over [-L, L]^2, the A-18 convention for score-error maps
+  map_resolution: 201       # [C] lattice points per axis
+
+  smoke:
+    steps: 20               # [C] pipeline check only
+    batch_size: 64          # [C] deliberately tiny
+    n_modes: 8              # [C] tiny surrogate model; NOT the paper's architecture
+    rank: 4                 # [C]
+    log_every: 1
+    checkpoint_every: 10
+    resume_split: 10        # [C] train to 10, checkpoint, resume to 20 and compare
+
+  diagnostic:
+    steps: 2000             # [A] Table 0
+    batch_size: 512         # [A] Table 0
+    log_every: 10           # [C] instrumentation interval; does not affect RNG (D15)
+    checkpoint_every: 500   # [C]

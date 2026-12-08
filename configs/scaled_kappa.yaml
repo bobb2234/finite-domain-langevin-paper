@@ -1,0 +1,14 @@
+# Experiment B: resolution-matched controls (paper section 4.2).
+# kappa = 1.5 x grid spacing, i.e. kappa = 1.5 * L / (n_nodes - 1).
+# Two step sizes, 5 seeds, DESCRIPTIVE ONLY -- the paper runs no formal tests here.
+include: base.yaml
+
+experiment:
+  name: scaled_kappa
+  kappa_mode: scaled
+  kappa_scaled_factor: 1.5
+  epsilons: [0.005, 0.001]
+  grid_extent: [3, 4, 5, 6, 8]
+  seeds: [42, 43, 44, 45, 46]
+  descriptive: true           # pipeline suppresses p-values for these runs
+  formal_comparisons: []

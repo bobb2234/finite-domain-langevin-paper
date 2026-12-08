@@ -1,0 +1,106 @@
+# =====================================================================================
+# Phase 8 — frozen experimental matrix (see docs/PHASE8_PROTOCOL.md).
+#
+# This file states the experiment matrix ONLY. Everything scientific about the model,
+# the training loop, the sampler and the metrics is inherited from configs/base.yaml and
+# is frozen there (and in the specifications listed in docs/PHASE8_PROTOCOL.md §8).
+# No value here was chosen by looking at a Phase 8 result.
+#
+# Provenance tags as in base.yaml: [A] paper, [C] assumption, [I] inference, [D] decision.
+# =====================================================================================
+include: base.yaml
+
+project:
+  seed: 42                    # [A] first primary seed; per-run seeds are in the block lists
+  device: cpu                 # [A] paper reports "CPU, PyTorch 2.x"
+
+phase8:
+  # --- evaluation scale -------------------------------------------------------------
+  n_particles: 1000           # [C] A-15: reported rates are odd thousandths -> >= 1000
+  dtype: float32              # [A-21] sampling precision (metrics are float64 internally)
+  device: cpu
+  results_dir: results/phase8
+  runs_dir: results/phase8/runs
+  training_dir: results/phase8/training
+  tables_dir: results/phase8/tables
+  validation_dir: results/phase8/validation
+
+  # Resolution-matched rule: kappa = factor * spacing, spacing = L / (n_nodes - 1).
+  # Computed in code by src/training/protocol.resolve_kappa; never hard-coded/rounded.
+  scaled_factor: 1.5          # [A] "kappa = 1.5 x spacing"
+
+  # --- the frozen matrix ------------------------------------------------------------
+  # `model` may be a single kind or a list. `conditions` are fully explicit: no block
+  # inherits a seed list or an extent list implicitly.
+  blocks:
+    primary:                  # paper Table 1 / Table A1
+      task: nine_gaussian
+      model: spectral
+      kappa_mode: fixed
+      conditions:
+        - name: eps0p005
+          epsilon: 0.005      # [A]
+          extent: [4.0, 6.0, 8.0]
+          seeds: [42, 43, 44, 45, 46, 47, 48, 49, 50, 51]   # [A] 10 seeds
+
+    scaled:                   # paper Table 2 (resolution-matched control)
+      task: nine_gaussian
+      model: spectral
+      kappa_mode: scaled
+      conditions:
+        - name: eps0p005
+          epsilon: 0.005
+          extent: [3.0, 4.0, 5.0, 6.0, 8.0]
+          seeds: [42, 43, 44, 45, 46]                       # [A] 5 seeds
+        - name: eps0p001
+          epsilon: 0.001      # [A] documented second step size
+          extent: [4.0, 6.0, 8.0]                           # [A] Table 2 rows
+          seeds: [42, 43, 44, 45, 46]
+
+    baselines:                # paper section 4.3, untuned baselines vs spectral L=6
+      task: nine_gaussian
+      model: [rff, mlp]
+      kappa_mode: fixed
+      conditions:
+        - name: eps0p005
+          epsilon: 0.005
+          extent: [6.0]       # evaluation reference row; these models have no domain
+          seeds: [42, 43, 44, 45, 46]                       # [A] 5 seeds
+
+    task2:                    # paper section 4.3, second task (4 Gaussians at (+-1,+-1))
+      task: four_gaussian
+      model: spectral
+      kappa_mode: fixed
+      conditions:
+        - name: eps0p005
+          epsilon: 0.005
+          extent: [4.0, 6.0]  # [A] the two reported rows
+          seeds: [42, 43, 44, 45, 46]                       # [A] 5 seeds
+
+  # Reference sampler block. Two references, both model-free, both labelled in every
+  # artifact: iid = exact draws from the data distribution; annealed = the frozen
+  # Langevin protocol driven by the exact Gaussian-smoothed mixture score.
+  oracle:
+    n_particles: 1000
+    epsilon: 0.005            # [A] annealed reference uses the primary step size
+    extent: 6.0               # [C] escape threshold reference row (L=6)
+    references: [iid, annealed]
+    seeds: [42, 43, 44, 45, 46]
+    tasks: [nine_gaussian, four_gaussian]
+
+  # --- frozen metric configuration (repeated here for auditability) ------------------
+  metrics:
+    hit_radius: 0.30          # [C] A-14, unchanged since Phase 7; never tuned
+    hit_norm: l2              # [C] paper states no norm
+    hit_inclusive: true       # [C] exactly on the radius counts
+    escape_norms: [linf, l2]  # [C] both reported; paper states no norm
+    escape_thresholds: [2.0, 3.0]   # [A] "Esc (|h|>2)"; [D] extra 3.0 threshold
+    relative_fraction: 0.5    # [A] "Esc (>L/2)"
+    hit_radius_sensitivity: [0.20, 0.25, 0.30, 0.35, 0.40]  # stored, NOT used in Phase 8
+
+  # --- frozen statistics ------------------------------------------------------------
+  statistics:
+    formal_comparisons: [[4.0, 6.0], [4.0, 8.0], [6.0, 8.0]]   # [A]
+    alpha: 0.05
+    correction: holm
+    paired: seed

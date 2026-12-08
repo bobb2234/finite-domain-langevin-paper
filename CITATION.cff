@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use this software or data, please cite the associated manuscript."
+title: "Descriptive Limits of ρ = d/σ in Finite-Domain Score-Based Langevin Sampling: A From-Scratch Reimplementation and Four-Family 2-D Study"
+type: software
+authors:
+  - family-names: Altellawi
+    given-names: Bahaa Aldeen
+    affiliation: "Arab International University (AIU), Daraa, Syria"
+repository-code: "https://github.com/bobb2234/finite-domain-langevin-paper"
+date-released: "2026-12-08"

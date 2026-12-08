@@ -1,0 +1,22 @@
+# Experiment A: main fixed-kappa sweep (paper section 4.1).
+# kappa = 0.1 for all L, epsilon = 0.005, 10 seeds 42-51 for L in {4,6,8},
+# 5 seeds for the secondary L in {3,5} rows (descriptive only).
+include: base.yaml
+
+experiment:
+  name: fixed_kappa
+  kappa_mode: fixed
+  kappa: 0.1
+  epsilons: [0.005]
+  grid_extent: [4, 6, 8]
+  seeds: [42, 43, 44, 45, 46, 47, 48, 49, 50, 51]
+  secondary:
+    enabled: true
+    description: "L in {3,5}: descriptive, 5 seeds, never formally tested"
+    grid_extent: [3, 5]
+    seeds: [42, 43, 44, 45, 46]
+  formal_comparisons:
+    - [4, 6]
+    - [4, 8]
+    - [6, 8]
+  descriptive: false          # the primary block may carry formal tests

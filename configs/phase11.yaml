@@ -1,0 +1,97 @@
+# =====================================================================================
+# Phase 11 — dimensionless boundary-layer validation.
+#
+# Frozen before execution: docs/PHASE11_PROTOCOL.md.
+# Model/basis/RBF/DSM/optimizer/schedule/steps/batch/lr/seeds/sampler/thresholds are inherited
+# unchanged from configs/base.yaml and the validated Phase 8/10 implementation.
+# Only geometry, sigma and the recording of additional diagnostics are specified here.
+# =====================================================================================
+include: base.yaml
+
+project:
+  seed: 42
+  device: cpu                   # Phase 10 validated device
+
+phase11:
+  results_dir: results/phase11
+  runs_dir: results/phase11/runs
+  training_dir: results/phase11/training
+  tables_dir: results/phase11/tables
+  plots_dir: results/phase11/plots
+
+  # --- frozen protocol values (identical to Phase 10) ---------------------------------
+  n_particles: 1000
+  dtype: float32
+  sigma_level_for_score: null   # null -> ladder level nearest each condition's target sigma
+  epsilon: 0.005
+  kappa: 0.1
+  hit_radius: 0.30              # primary endpoint; never tuned
+  hit_norm: l2
+  hit_inclusive: true
+  escape_thresholds: [2.0, 3.0]
+  relative_fraction: 0.5
+
+  # --- dimensionless distance grid -----------------------------------------------------
+  rho_values: [0.0, 0.5, 1.0, 2.0, 4.0]
+  core_rho: [0.0, 1.0, 2.0, 4.0]
+  seeds_core: [42, 43, 44, 45, 46, 47, 48, 49, 50, 51]
+  seeds_secondary: [42, 43, 44, 45, 46]
+
+  # --- geometry families ----------------------------------------------------------------
+  families:
+    # Fixed target mixture (axis [-2,0,2], sigma .15); only L changes: L = 4 + 2*d.
+    A_varying_L:
+      sigma: 0.15
+      spacing: 2.0
+      layout: centred
+    # Fixed L=6, spacing 2, sigma .15; whole lattice translated: axis [-1-d,1-d,3-d].
+    B_translate:
+      sigma: 0.15
+      spacing: 2.0
+      extent: 6.0
+      layout: translated
+      core_offset: [-1.0, 1.0, 3.0]
+    # Whole geometry scales with sigma: q = sigma/baseline_sigma, L = q*baseline_extent,
+    # spacing = q*baseline_spacing, axis = q*baseline_offset - rho*sigma.  L/sigma and
+    # spacing/sigma stay fixed, so only the absolute scale changes at fixed rho.
+    C_vary_sigma:
+      sigmas: [0.10, 0.20, 0.30]
+      rhos: [0.0, 1.0, 2.0, 4.0]
+      baseline_sigma: 0.15
+      baseline_extent: 6.0
+      baseline_spacing: 2.0
+      baseline_offset: [-1.0, 1.0, 3.0]
+      layout: translated
+    # Fixed L=6, sigma .15; centred lattice spacing s = 3-d (secondary compression control).
+    D_vary_spacing:
+      sigma: 0.15
+      extent: 6.0
+      layout: centred_compressed
+      half_extent: 3.0
+
+  # --- boundary probes ------------------------------------------------------------------
+  probe:
+    inward_offsets_sigma: [0.25, 0.5, 1.0, 2.0]
+    outward_offsets_sigma: [0.5, 1.0]   # secondary; skipped when outside the closed domain
+    ref_floor: 1.0e-3
+    grid_n: 32                          # 32x32 score-field grid over the closed domain
+
+  # --- secondary hit radii evaluated from the stored samples ----------------------------
+  radii_in_sigma: [1.0, 1.5, 2.0, 2.5, 3.0]
+
+  # --- analysis settings (fixed before execution) ---------------------------------------
+  analysis:
+    logistic_maxfev: 20000
+    plateau_tolerance_seed_sd: 1.0
+    independent_mechanism_rms_reduction: 0.10
+    independent_mechanism_partial_rho: 0.5
+    low_rho_cutoff: 2.0
+    collapse_endpoints:
+      - hit_rate
+      - outside_domain
+      - esc_linf_gt2
+      - probe_inward_cosine
+      - probe_inward_relative
+      - probe_inward_mae_norm
+      - grid_mae_norm
+      - analytic_mass_out

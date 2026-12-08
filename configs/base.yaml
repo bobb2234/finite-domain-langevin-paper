@@ -1,0 +1,131 @@
+# =====================================================================================
+# Base protocol for the independent reimplementation.
+#
+# Provenance tags on each key:
+#   [A] value stated in the paper (docs/REPORTED_RESULTS.md)
+#   [C] assumption introduced because the paper is silent (ASSUMPTIONS.md)
+#
+# Nothing here encodes an expected result. Only protocol settings live in configs.
+# =====================================================================================
+project:
+  name: spectral-domain-extent
+  seed: 42                  # [C] single base seed; per-run seeds come from experiment.seeds
+  dtype: float32            # [C] primary precision (A-21)
+  validation_dtype: float64 # [C] mathematical validation only
+  device: auto              # [C] auto|cpu|cuda|cuda:N -- resolved by src/utils/device.py only
+  deterministic: true       # [C] request deterministic kernels; report caveats in env.json
+  allow_tf32: false         # [C] TF32 off: it would perturb float32 comparisons
+
+runtime:
+  results_dir: results
+  figures_dir: figures
+  logs_dir: logs
+  checkpoints_dir: checkpoints
+  save_samples: true          # needed for retrospective metric sensitivity checks (A-14)
+  trajectory_stride: 50       # keep every 50th Langevin state (750 steps -> 15 states)
+  resume: false               # never overwrite a complete run; resume only from checkpoints
+  log_level: INFO
+
+data:
+  task: nine_gaussian
+  tasks:
+    nine_gaussian:            # [C] all mixture parameters are assumptions (A-07)
+      centers: [[-2.0, -2.0], [-2.0, 0.0], [-2.0, 2.0],
+                [0.0, -2.0],  [0.0, 0.0],  [0.0, 2.0],
+                [2.0, -2.0],  [2.0, 0.0],  [2.0, 2.0]]
+      weights: null           # null -> uniform
+      cov: isotropic
+      sigma: 0.15
+      truncate: false
+    four_gaussian:            # [A] centers from Table 0; [C] weights/covariance
+      centers: [[-1.0, -1.0], [-1.0, 1.0], [1.0, -1.0], [1.0, 1.0]]
+      weights: null
+      cov: isotropic
+      sigma: 0.15
+      truncate: false
+  n_eval: 1000                # [C] evidence: reported rates are odd thousandths (A-15)
+
+basis:
+  kind: neumann               # [C] neumann (cosine) | dirichlet  (A-02; periodic not implemented)
+  n_nodes: 64                 # [A] Table 0: 64 nodes fixed for all L
+  n_modes: 30                 # [A] Table 0: M = 30
+  spacing_convention: n_minus_1  # [C] s = L/(N-1); matches kappa=1.5s ~= 0.1 at L=4
+
+rbf:
+  kernel: gaussian            # [C] gaussian | laplace  (A-05)
+  normalize: true             # [A] "normalized RBF interpolation" (Table 0 / section 1)
+  poly_degree: 0              # [C] no polynomial augmentation by default (A-06)
+  eps_num: 1.0e-300           # [C] float64 floor for the partition-of-unity denominator
+  eps_num_float32: 1.0e-30
+
+model:
+  kind: spectral              # spectral | rff | mlp
+  rank: 24                    # [A] Table 0: R = 24 (meaning itself is an assumption, A-01)
+  init_scale: 0.05            # [C] spectral weight std (Phase 4 value, explicit since Phase 6; D13)
+  # [C] paper_symbols (M=30,R=24 -> 1800 params) | dense (915) | capacity_matched (803, -1.8% vs 818)
+  capacity_mode: paper_symbols
+  spectral:
+    level_gating: true        # [C] per-level gates g[k, r]; the model is noise-conditional
+  rff:                        # [A] 200 features, [C] lengthscale (untuned baseline, A-19)
+    n_features: 200
+    lengthscale: 0.15
+  mlp:                        # [A] width 19, [C] depth/activation (untuned baseline, A-19)
+    width: 19
+    # [C] depth 3 + a third (noise-level) input is the only width-19 reading that yields the
+    # paper's 856 parameters (3->19->19->19->1); see G6 in docs/PHASE4_VALIDATION.md.
+    depth: 3
+    activation: tanh
+
+training:
+  steps: 2000                 # [A]
+  batch_size: 512             # [A]
+  lr: 0.008                   # [A]
+  optimizer: adam             # [A]
+  betas: [0.9, 0.999]         # [C]
+  adam_eps: 1.0e-8            # [C]
+  weight_decay: 0.0           # [C]
+  schedule: cosine            # [A]
+  lr_min: 0.0                 # [C]
+  grad_clip: null             # [C] off by default; gradients are logged every step
+  nan_guard: true             # [C] abort loudly on non-finite loss/gradient
+  log_every: 10
+  checkpoint_every: 500
+
+sampling:
+  n_levels: 15                # [A]
+  steps_per_level: 50         # [A]
+  sigma_max: 0.5              # [C] geometric ladder sigma_max -> sigma_min (A-09)
+  sigma_min: 0.01             # [C]
+  epsilon: 0.005              # [A] 0.005 or 0.001
+  epsilon_convention: half    # [C] x += (eps/2) s + sqrt(eps) z  (A-16)
+  init: data                  # [C] data | uniform_grid | gaussian  (A-17)
+  anneal: true                # [C] carry chains across levels, large sigma -> small
+  clamp_to_grid: false        # [C] escape rates in the paper rule out projection
+
+metrics:
+  hit_radius: 0.30            # [C] distance to nearest mode; sensitivity below (A-14)
+  hit_radius_sensitivity: [0.20, 0.25, 0.30, 0.35, 0.40]
+  escape:
+    norm: linf                # [C] linf | l2  (A-14)
+    absolute_threshold: 2.0   # [A] "Esc (|h| > 2)"
+    relative_fraction: 0.5    # [A] "Esc (> L/2)"
+  score_error:
+    sigma: 0.15               # [A] Figure 3
+    grid: 256                 # [C] evaluation lattice (A-18)
+    extent_factor: 1.0        # [C] plot [-L, L]^2
+    n_noise_samples: 16       # [C]
+    metric: absolute          # [C] absolute | relative
+
+experiment:
+  name: base
+  seeds: [42]                 # [A] primary block is 42..51 (Table A1)
+  grid_extent: [4, 6, 8]      # [A]
+  kappa_mode: fixed           # [A] fixed | scaled
+  kappa: 0.1                  # [A]
+  kappa_scaled_factor: 1.5    # [A] kappa = 1.5 * spacing
+  epsilons: [0.005]           # [A]
+  formal_comparisons:         # [A] the only three comparisons that get formal tests
+    - [4, 6]
+    - [4, 8]
+    - [6, 8]
+  descriptive: true           # suppress p-value language when seeds < 10

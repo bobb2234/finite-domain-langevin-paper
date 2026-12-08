@@ -1,0 +1,30 @@
+# Experiment set G (Phase 11): NEW work, NOT part of the paper's protocol.
+# These settings deliberately exceed the paper's design and their outputs are stored
+# separately (results/extended/...) and must never be mixed with the paper-aligned runs.
+include: base.yaml
+
+experiment:
+  name: extended
+  kappa_mode: fixed
+  kappa: 0.1
+  epsilons: [0.005]
+  grid_extent: [3, 4, 5, 6, 8, 10, 12]
+  seeds: [42, 43, 44, 45, 46, 47, 48, 49, 50, 51,
+          52, 53, 54, 55, 56, 57, 58, 59, 60, 61,
+          62, 63, 64, 65, 66, 67, 68, 69, 70, 71]
+  descriptive: false
+  provenance: "extended (ours) -- not a paper setting"
+
+basis:
+  n_nodes: 64               # overridden per-run by the grid-size extension
+
+extensions:
+  grid_sizes: [32, 64, 128]
+  kappa_sweep: [0.05, 0.1, 0.2, 0.4]
+  epsilon_sweep: [0.02, 0.01, 0.005, 0.002, 0.001]
+  dimensions: [2, 5, 10]    # only where the model formulation supports it
+  tuned_baselines: true     # kept strictly separate from the untuned comparison
+
+runtime:
+  results_dir: results/extended
+  figures_dir: figures/extended

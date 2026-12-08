@@ -1,0 +1,63 @@
+# =====================================================================================
+# Phase 12 — measurement-resolution phase (frozen before analysis).
+#
+# Retrospective reanalysis of frozen Phase 11 final positions. No training, no sampling,
+# no model/basis/sampler change. Thresholds are fixed a priori from pre-existing scales.
+# See docs/PHASE12_PROTOCOL.md.
+# =====================================================================================
+include: base.yaml
+
+project:
+  seed: 42
+
+phase12:
+  results_dir: results/phase12
+  source_runs_dir: results/phase11/runs
+  source_summary: results/phase11/summary.json
+  source_raw_summary: results/phase11/raw_summary.json
+
+  # --- Question A: sigma-normalised hit radius -------------------------------------
+  normalized_hit:
+    c: 2.0                 # 0.30 = 2.0 * 0.15 at reference sigma; Phase 11 secondary radius
+    norm: l2
+    inclusive: true
+    robustness_c: [1.0, 1.5, 2.0, 2.5, 3.0]   # pre-existing Phase 11 radii; descriptive only
+
+  # --- Question B: sigma-normalised escape -----------------------------------------
+  normalized_escape:
+    reference_sigma: 0.15
+    q1: 13.333333333333334   # 2.0 / 0.15
+    q2: 20.0                 # 3.0 / 0.15
+    norm: linf
+    inequality: strict
+    absolute_thresholds: [2.0, 3.0]
+
+  # --- Question C: contact geometry -------------------------------------------------
+  contact:
+    band_sigmas: [1.0, 2.0]
+    primary_discrete: n_components_touching_wall
+    primary_continuous: band_mass_1sigma
+
+  # --- statistics -------------------------------------------------------------------
+  bootstrap:
+    n_resamples: 5000
+    seed: 12345
+    ci: 0.95
+
+  analysis:
+    vif_identifiability: 10.0
+    corr_identifiability: 0.80
+    # Q12.1 thresholds
+    hit_improvement_supported: 0.10
+    hit_collapse_cv_present: 0.20
+    hit_collapse_cv_strong: 0.15
+    # Q12.2 thresholds
+    escape_refuted_r2_gap: 0.10
+    escape_weakened_r2_gap: 0.05
+    # Q12.3 thresholds
+    contact_dr2_refuted: 0.10
+    contact_dr2_supported: 0.05
+    contact_rho0_resid_refuted: 0.50
+    contact_rho0_resid_supported: 0.20
+    # Q12.7
+    mechanism_r2_gate: 0.50
