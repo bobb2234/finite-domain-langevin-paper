@@ -1,8 +1,6 @@
 # References
 
-Author–date reference list for works cited in Sections 1–7. Entries are alphabetical by first author. Metadata were checked against publisher, Crossref/DataCite, and arXiv records on 2026-12-05; see `docs/FINAL_BIBLIOGRAPHY_AUDIT.md` for the verification record. The Altellawi (2026) entry below is transcribed from its own manuscript, because no external record was located for it. No publisher-specific style is claimed, because no target journal has been selected.
-
-Altellawi, B. A. (2026). *Domain Extent as a Practical Constraint for Separable Spectral Energy Models: A Unified 2-D Study with Resolution-Matched Controls*. Independent Researcher, November 2026.
+Author–date reference list for works cited in Sections 1–7. Entries are alphabetical by first author. Metadata were checked against publisher, Crossref/DataCite, and arXiv records on 2026-12-05; see `docs/FINAL_BIBLIOGRAPHY_AUDIT.md` for the verification record. No publisher-specific style is claimed, because no target journal has been selected.
 
 Fan, X., Feng, R., Leng, C., & Wu, W. (2026). *Weighted Score Matching on Bounded Domains: Nonparametric Density Estimation and Interaction Graph Recovery*. arXiv:2610.39335. https://doi.org/10.48550/arXiv.2610.39335
 

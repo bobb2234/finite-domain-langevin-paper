@@ -265,7 +265,7 @@ statements of the form "no prior work" are scoped to the audited literature sear
 
 ## 3.1 Scope and Provenance
 
-This section defines the actual implemented problem. The original paper (Altellawi 2026) specifies the
+This section defines the actual implemented problem. The original paper specifies the
 model family, the use of a bounded grid, normalized RBF interpolation, denoising score
 matching (DSM), and a small set of protocol values. It does not specify the functional form
 of the energy, the boundary condition of the Laplacian basis, the domain centring, the RBF

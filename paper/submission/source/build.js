@@ -231,7 +231,7 @@ for (const L of refLines) {
   }
 }
 if (cur) entries.push(cur);
-if (entries.length !== 14) throw new Error('Expected 14 bibliography entries, parsed ' + entries.length);
+if (entries.length !== 13) throw new Error('Expected 13 bibliography entries, parsed ' + entries.length);
 
 out.push('<h1 class="references-title">References</h1>');
 out.push('<div class="references">' + entries.map((e) => '<p>' + inline(e) + '</p>').join('') + '</div>');
